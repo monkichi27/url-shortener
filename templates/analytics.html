@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Analytics - {{ url_data.short_code }}</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .back-link {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .back-link a {
+            color: #007bff;
+            text-decoration: none;
+            padding: 8px 16px;
+            border: 1px solid #007bff;
+            border-radius: 5px;
+        }
+        .back-link a:hover {
+            background-color: #007bff;
+            color: white;
+        }
+        .url-info {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+        .url-info h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .stat-card {
+            background-color: #007bff;
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 36px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .chart-container {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 30px;
+        }
+        .chart-container h3 {
+            margin-top: 0;
+            color: #333;
+        }
+        .chart-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .chart-date {
+            width: 100px;
+            font-size: 12px;
+            color: #666;
+        }
+        .chart-bar-fill {
+            height: 20px;
+            background-color: #007bff;
+            margin-left: 10px;
+            border-radius: 3px;
+            min-width: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #555;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .short-url {
+            color: #007bff;
+            font-weight: bold;
+            word-break: break-all;
+        }
+        .original-url {
+            max-width: 300px;
+            word-break: break-all;
+        }
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-active {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .status-expired {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 URL Analytics</h1>
+
+        <div class="back-link">
+            <a href="/">← Back to URL Shortener</a> |
+            <a href="/stats">📋 All URLs</a>
+        </div>
+
+        <div class="url-info">
+            <h3>📎 URL Information</h3>
+            <p><strong>Short URL:</strong> <span class="short-url">{{ request.host_url }}{{ url_data.short_code }}</span></p>
+            <p><strong>Original URL:</strong> <span class="original-url">{{ url_data.original_url }}</span></p>
+            <p><strong>Created:</strong> {{ url_data.created_at }}</p>
+            {% if url_data.expires_at %}
+                <p><strong>Expires:</strong> {{ url_data.expires_at }}
+                    {% set now = moment.utcnow() %}
+                    {% if url_data.expires_at > now.isoformat() %}
+                        <span class="status-badge status-active">Active</span>
+                    {% else %}
+                        <span class="status-badge status-expired">Expired</span>
+                    {% endif %}
+                </p>
+            {% else %}
+                <p><strong>Status:</strong> <span class="status-badge status-active">Active (No Expiration)</span></p>
+            {% endif %}
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-value">{{ url_data.click_count }}</div>
+                <div class="stat-label">Total Clicks</div>
+            </div>
+            <div class="stat-card" style="background-color: #28a745;">
+                <div class="stat-value">{{ clicks|length }}</div>
+                <div class="stat-label">Active Days</div>
+            </div>
+            <div class="stat-card" style="background-color: #ffc107; color: #333;">
+                <div class="stat-value">
+                    {% if clicks %}
+                        {{ "%.1f"|format(url_data.click_count / clicks|length) }}
+                    {% else %}
+                        0
+                    {% endif %}
+                </div>
+                <div class="stat-label">Avg Clicks/Day</div>
+            </div>
+        </div>
+
+        {% if clicks %}
+            <div class="chart-container">
+                <h3>📈 Daily Click Statistics</h3>
+                {% set max_clicks = clicks|map(attribute='click_count')|max %}
+                {% for click_data in clicks %}
+                    <div class="chart-bar">
+                        <div class="chart-date">{{ click_data.click_date }}</div>
+                        <div class="chart-bar-fill" style="width: {{ (click_data.click_count / max_clicks * 300)|round|int }}px;">
+                            {{ click_data.click_count }}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% if recent_clicks %}
+            <div class="chart-container">
+                <h3>🕐 Recent Click Activity</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>IP Address</th>
+                            <th>User Agent</th>
+                            <th>Click Time</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for click in recent_clicks %}
+                        <tr>
+                            <td>{{ click.ip_address }}</td>
+                            <td style="max-width: 300px; overflow: hidden; text-overflow: ellipsis;">
+                                {{ click.user_agent[:50] }}{% if click.user_agent|length > 50 %}...{% endif %}
+                            </td>
+                            <td>{{ click.clicked_at }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        {% if not clicks and not recent_clicks %}
+            <div class="no-data">
+                <p>No click data available for this URL yet.</p>
+                <p>Share your link to start collecting analytics!</p>
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>

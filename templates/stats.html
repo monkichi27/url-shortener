@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Statistics</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .back-link {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .back-link a {
+            color: #007bff;
+            text-decoration: none;
+            padding: 8px 16px;
+            border: 1px solid #007bff;
+            border-radius: 5px;
+        }
+        .back-link a:hover {
+            background-color: #007bff;
+            color: white;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f8f9fa;
+            font-weight: bold;
+            color: #555;
+        }
+        tr:hover {
+            background-color: #f5f5f5;
+        }
+        .short-url {
+            color: #007bff;
+            font-weight: bold;
+        }
+        .original-url {
+            max-width: 300px;
+            word-break: break-all;
+        }
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        .copy-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            margin-right: 5px;
+        }
+        .copy-btn:hover {
+            background-color: #218838;
+        }
+        .analytics-btn {
+            background-color: #17a2b8;
+            color: white;
+            border: none;
+            padding: 4px 8px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .analytics-btn:hover {
+            background-color: #138496;
+            color: white;
+        }
+        .click-count {
+            background-color: #007bff;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-badge {
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .status-active {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .status-expired {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 URL Statistics</h1>
+
+        <div class="back-link">
+            <a href="/">← Back to URL Shortener</a>
+        </div>
+
+        {% if urls %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Short Code</th>
+                        <th>Original URL</th>
+                        <th>Clicks</th>
+                        <th>Status</th>
+                        <th>Created At</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for url in urls %}
+                    <tr>
+                        <td>
+                            <span class="short-url">{{ request.host_url }}{{ url.short_code }}</span>
+                        </td>
+                        <td class="original-url">{{ url.original_url }}</td>
+                        <td>
+                            <span class="click-count">{{ url.click_count }}</span>
+                        </td>
+                        <td>
+                            {% if url.expires_at %}
+                                {% set now = moment.utcnow() %}
+                                {% if url.expires_at > now.isoformat() %}
+                                    <span class="status-badge status-active">Active</span>
+                                {% else %}
+                                    <span class="status-badge status-expired">Expired</span>
+                                {% endif %}
+                            {% else %}
+                                <span class="status-badge status-active">Active</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ url.created_at }}</td>
+                        <td>
+                            <button class="copy-btn" onclick="copyToClipboard('{{ request.host_url }}{{ url.short_code }}')">
+                                📋 Copy
+                            </button>
+                            <a href="/analytics/{{ url.short_code }}" class="analytics-btn">
+                                📊 Analytics
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <div class="no-data">
+                <p>No URLs have been shortened yet.</p>
+                <p><a href="/">Create your first short URL</a></p>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        function copyToClipboard(text) {
+            // Try modern clipboard API first (HTTPS/localhost only)
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(function() {
+                    alert('Short URL copied to clipboard!');
+                }, function(err) {
+                    console.error('Could not copy text: ', err);
+                    fallbackCopyTextToClipboard(text);
+                });
+            } else {
+                // Fallback for HTTP or older browsers
+                fallbackCopyTextToClipboard(text);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            // Create temporary textarea
+            var textArea = document.createElement("textarea");
+            textArea.value = text;
+
+            // Avoid scrolling to bottom
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            try {
+                var successful = document.execCommand('copy');
+                if (successful) {
+                    alert('Short URL copied to clipboard!');
+                } else {
+                    promptCopy(text);
+                }
+            } catch (err) {
+                console.error('Fallback: Could not copy text: ', err);
+                promptCopy(text);
+            }
+
+            document.body.removeChild(textArea);
+        }
+
+        function promptCopy(text) {
+            // Show text to copy manually
+            prompt('Copy this URL:', text);
+        }
+    </script>
+</body>
+</html>
